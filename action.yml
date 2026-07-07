@@ -1,0 +1,35 @@
+name: "AutoWiki Pages"
+description: "Turn any repository into a hosted architecture wiki on GitHub Pages"
+branding:
+  icon: book-open
+  color: blue
+inputs:
+  path:
+    description: "Root to scan"
+    default: "."
+  output-dir:
+    description: "Site output dir"
+    default: "autowiki-site"
+  anthropic-api-key:
+    description: "Enables AI architecture notes"
+    required: false
+  model:
+    description: "Claude model"
+    default: "claude-opus-4-8"
+  include:
+    description: "Extra glob includes"
+    required: false
+  exclude:
+    description: "Extra glob excludes"
+    required: false
+  max-llm-files:
+    description: "Cap on modules sent to Claude"
+    default: "40"
+outputs:
+  site-dir:
+    description: "Path to generated site"
+  pages-artifact-ready:
+    description: "true when site dir is ready for upload-pages-artifact"
+runs:
+  using: node24
+  main: dist/index.js
