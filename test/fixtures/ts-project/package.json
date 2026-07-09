@@ -1,0 +1,14 @@
+{
+  "name": "ts-fixture",
+  "version": "1.0.0",
+  "dependencies": {
+    "left-pad": "^1.0.0"
+  },
+  "devDependencies": {
+    "vitest": "^2.0.0"
+  },
+  "scripts": {
+    "build": "tsc",
+    "test": "vitest run"
+  }
+}

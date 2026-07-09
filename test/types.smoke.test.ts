@@ -7,9 +7,11 @@ describe("types smoke test", () => {
       root: ".",
       files: [],
       modules: [],
+      edges: [],
       todos: [],
       manifests: [],
       diagrams: [],
+      docs: [],
     };
 
     expect(model.root).toBe(".");

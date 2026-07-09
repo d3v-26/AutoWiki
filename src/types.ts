@@ -20,7 +20,7 @@ export interface FileInfo {
 
 /** A logical grouping of files (typically a top-level directory). */
 export interface ModuleInfo {
-  /** Module identifier, usually a directory path. */
+  /** Module identifier, usually a directory path (or "(root)" for top-level files). */
   name: string;
   /** Files that belong to this module. */
   files: FileInfo[];
@@ -28,6 +28,22 @@ export interface ModuleInfo {
   importsFrom: string[];
   /** Names of modules that import this module. */
   importedBy: string[];
+  /** Total lines of code across the module's files. */
+  loc: number;
+  /** LOC broken down by detected language. */
+  languages: Record<string, number>;
+  /** Number of distinct modules that import this module (== importedBy.length). */
+  fanIn: number;
+  /** Number of distinct modules this module imports from (== importsFrom.length). */
+  fanOut: number;
+}
+
+/** A file-level import edge discovered by the import scanners. */
+export interface ImportEdge {
+  /** Repo-relative path of the importing file. */
+  from: string;
+  /** Repo-relative path of the imported file. */
+  to: string;
 }
 
 /** A TODO/FIXME/HACK/etc. comment extracted from source. */
@@ -66,6 +82,20 @@ export interface ManifestInfo {
   dependencies: string[];
   /** Declared script/task names, if applicable. */
   scripts?: string[];
+  /** Declared dev-dependency names, if applicable (e.g. npm devDependencies). */
+  devDependencies?: string[];
+  /** Declared workspace globs, if applicable (e.g. npm/yarn workspaces). */
+  workspaces?: string[];
+}
+
+/** A harvested README/doc summary (title + first paragraph) for the LLM fact pack. */
+export interface DocSummary {
+  /** Path to the doc file, relative to scan root. */
+  path: string;
+  /** First heading text, or filename if no heading found. */
+  title: string;
+  /** First non-empty paragraph following the heading. */
+  excerpt: string;
 }
 
 /** Top-level model produced by the scan phase and consumed by later phases. */
@@ -76,10 +106,14 @@ export interface RepoModel {
   files: FileInfo[];
   /** Files grouped into modules. */
   modules: ModuleInfo[];
+  /** File-level intra-repo import edges (deduplicated, sorted). */
+  edges: ImportEdge[];
   /** Extracted TODO/FIXME items. */
   todos: TodoItem[];
   /** Parsed manifests. */
   manifests: ManifestInfo[];
   /** Diagrams generated from the model (populated in later phases). */
   diagrams: Diagram[];
+  /** Harvested README/docs summaries. */
+  docs: DocSummary[];
 }

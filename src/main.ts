@@ -24,16 +24,18 @@ async function run(): Promise<void> {
   core.info(
     `AutoWiki Pages starting: scanning "${path}" -> "${outputDir}" (model=${model}, max-llm-files=${maxLlmFiles})`,
   );
-  void include;
-  void exclude;
 
   const resolvedOutputDir = resolve(outputDir);
   await mkdir(resolvedOutputDir, { recursive: true });
 
   // Orchestration: scan -> analyze -> narrate -> render.
-  // TODO(phase-2..5): each stage is a stub in Phase 1; real
+  // TODO(phase-3..5): analyze/narrate/render are still stubs; real
   // implementations land in later phases per IMPLEMENTATION_PLAN.md.
-  let repoModel = await scan(resolve(path));
+  let repoModel = await scan(resolve(path), { include, exclude });
+  core.info(
+    `Scan complete: ${repoModel.files.length} files, ${repoModel.modules.length} modules, ` +
+      `${repoModel.todos.length} TODOs, ${repoModel.manifests.length} manifests, ${repoModel.docs.length} docs.`,
+  );
   repoModel = await analyze(repoModel);
   repoModel = await narrate(repoModel, anthropicApiKey, model, maxLlmFiles);
   await render(repoModel, resolvedOutputDir);
