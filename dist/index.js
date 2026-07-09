@@ -309772,9 +309772,192 @@ async function scan(root, opts = {}) {
   };
 }
 
+// src/analyze/mermaid.ts
+function escapeLabel(label) {
+  return label.replace(/"/g, "#quot;");
+}
+function nodeDecl(id, label) {
+  return `${id}["${escapeLabel(label)}"]`;
+}
+
+// src/analyze/depgraph.ts
+var MAX_NODES = 30;
+var OTHERS_ID = "others";
+function buildDepGraphDiagram(modules) {
+  if (modules.length < 2) return void 0;
+  const kept = modules.slice(0, MAX_NODES);
+  const collapsedCount = modules.length - kept.length;
+  const idByModule = /* @__PURE__ */ new Map();
+  kept.forEach((mod, i) => idByModule.set(mod.name, `m${i}`));
+  const lines = ["flowchart LR"];
+  for (const mod of kept) {
+    lines.push(`  ${nodeDecl(idByModule.get(mod.name), mod.name)}`);
+  }
+  if (collapsedCount > 0) {
+    lines.push(`  ${nodeDecl(OTHERS_ID, `${collapsedCount} more modules`)}`);
+  }
+  const idFor = (name) => idByModule.get(name) ?? OTHERS_ID;
+  const seen = /* @__PURE__ */ new Set();
+  const edgeLines = [];
+  for (const mod of modules) {
+    for (const target of mod.importsFrom) {
+      const from = idFor(mod.name);
+      const to = idFor(target);
+      if (from === to) continue;
+      const key = `${from}->${to}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      edgeLines.push(`  ${from} --> ${to}`);
+    }
+  }
+  edgeLines.sort();
+  lines.push(...edgeLines);
+  return {
+    id: "module-dependencies",
+    type: "flowchart-lr",
+    source: lines.join("\n")
+  };
+}
+
+// src/analyze/dirtree.ts
+var MAX_DIAGRAM_DIRS = 40;
+var ROOT_LABEL = "(root)";
+function collectDirs(files) {
+  const dirs = /* @__PURE__ */ new Set();
+  for (const file of files) {
+    const parts = file.path.split("/");
+    for (let depth = 1; depth < parts.length; depth++) {
+      dirs.add(parts.slice(0, depth).join("/"));
+    }
+  }
+  return Array.from(dirs).sort();
+}
+function escapeHtml(text) {
+  return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
+function buildDiagram(dirs) {
+  const lines = ["flowchart TD", `  ${nodeDecl("root", ROOT_LABEL)}`];
+  const idByDir = /* @__PURE__ */ new Map();
+  dirs.forEach((dir, i) => idByDir.set(dir, `d${i}`));
+  for (const dir of dirs) {
+    const id = idByDir.get(dir);
+    const parts = dir.split("/");
+    lines.push(`  ${nodeDecl(id, parts[parts.length - 1])}`);
+    const parent = parts.slice(0, -1).join("/");
+    const parentId = parent ? idByDir.get(parent) : "root";
+    lines.push(`  ${parentId} --> ${id}`);
+  }
+  return { id: "directory-structure", type: "flowchart-td", source: lines.join("\n") };
+}
+function buildHtmlTree(dirs) {
+  const lines = ['<ul class="dir-tree">'];
+  let prevDepth = 0;
+  for (const dir of dirs) {
+    const parts = dir.split("/");
+    const depth = parts.length - 1;
+    if (depth > prevDepth) {
+      lines.push("<ul>".repeat(depth - prevDepth));
+    } else if (depth < prevDepth) {
+      lines.push("</li></ul>".repeat(prevDepth - depth) + "</li>");
+    } else if (lines.length > 1) {
+      lines.push("</li>");
+    }
+    lines.push(`<li><code>${escapeHtml(parts[parts.length - 1])}/</code>`);
+    prevDepth = depth;
+  }
+  lines.push("</li>" + "</ul></li>".repeat(prevDepth));
+  lines.push("</ul>");
+  return lines.join("\n");
+}
+function buildDirTree(files) {
+  const dirs = collectDirs(files);
+  if (dirs.length === 0) return {};
+  if (dirs.length <= MAX_DIAGRAM_DIRS) return { diagram: buildDiagram(dirs) };
+  return { html: buildHtmlTree(dirs) };
+}
+
+// src/analyze/stats.ts
+function buildStats(files, manifests) {
+  const byLanguage = /* @__PURE__ */ new Map();
+  let totalLoc = 0;
+  for (const file of files) {
+    totalLoc += file.loc;
+    let stat = byLanguage.get(file.language);
+    if (!stat) {
+      stat = { language: file.language, files: 0, loc: 0 };
+      byLanguage.set(file.language, stat);
+    }
+    stat.files += 1;
+    stat.loc += file.loc;
+  }
+  const languages = Array.from(byLanguage.values()).sort((a, b) => {
+    if (a.loc !== b.loc) return b.loc - a.loc;
+    return a.language.localeCompare(b.language);
+  });
+  const dependencies = Array.from(
+    new Set(manifests.flatMap((m) => m.dependencies))
+  ).sort();
+  return { totalFiles: files.length, totalLoc, languages, dependencies };
+}
+
+// src/analyze/links.ts
+function blobUrlBase(env = process.env) {
+  const repository = env.GITHUB_REPOSITORY;
+  const sha = env.GITHUB_SHA;
+  if (!repository || !sha) return void 0;
+  const server2 = env.GITHUB_SERVER_URL || "https://github.com";
+  return `${server2}/${repository}/blob/${sha}/`;
+}
+
+// src/analyze/skeleton.ts
+var MAX_KEY_FILES = 5;
+function formatList(items) {
+  return items.length > 0 ? items.map((i) => `\`${i}\``).join(", ") : "_none_";
+}
+function buildOne(mod, manifests) {
+  const languages = Object.entries(mod.languages).sort((a, b) => b[1] - a[1]).map(([lang, loc]) => `${lang} (${loc.toLocaleString("en-US")} LOC)`);
+  const keyFiles = [...mod.files].sort((a, b) => b.loc - a.loc).slice(0, MAX_KEY_FILES).map((f) => `\`${f.path}\` (${f.loc.toLocaleString("en-US")} LOC)`);
+  const ownManifests = manifests.filter((m) => moduleNameFor(m.path) === mod.name);
+  const lines = [
+    `## ${mod.name}`,
+    "",
+    `- **Files:** ${mod.files.length} (${mod.loc.toLocaleString("en-US")} LOC)`,
+    `- **Languages:** ${languages.length > 0 ? languages.join(", ") : "_none detected_"}`,
+    `- **Imports from:** ${formatList(mod.importsFrom)}`,
+    `- **Imported by:** ${formatList(mod.importedBy)}`
+  ];
+  for (const manifest of ownManifests) {
+    const name = manifest.name ? ` for \`${manifest.name}\`` : "";
+    lines.push(
+      `- **Manifest:** \`${manifest.path}\` (${manifest.kind}${name}), ${manifest.dependencies.length} dependencies`
+    );
+  }
+  if (keyFiles.length > 0) {
+    lines.push("", `**Key files:** ${keyFiles.join(", ")}`);
+  }
+  return { module: mod.name, markdown: lines.join("\n") };
+}
+function buildSkeletons(modules, manifests) {
+  return modules.map((mod) => buildOne(mod, manifests));
+}
+
 // src/analyze/index.ts
 async function analyze(model) {
-  return model;
+  const diagrams = [];
+  const depGraph = buildDepGraphDiagram(model.modules);
+  if (depGraph) diagrams.push(depGraph);
+  const dirTree = buildDirTree(model.files);
+  if (dirTree.diagram) diagrams.push(dirTree.diagram);
+  return {
+    ...model,
+    diagrams,
+    analysis: {
+      stats: buildStats(model.files, model.manifests),
+      dirTreeHtml: dirTree.html,
+      blobUrlBase: blobUrlBase(),
+      skeletons: buildSkeletons(model.modules, model.manifests)
+    }
+  };
 }
 
 // src/narrate/index.ts
@@ -309809,6 +309992,9 @@ async function run() {
     `Scan complete: ${repoModel.files.length} files, ${repoModel.modules.length} modules, ${repoModel.todos.length} TODOs, ${repoModel.manifests.length} manifests, ${repoModel.docs.length} docs.`
   );
   repoModel = await analyze(repoModel);
+  core.info(
+    `Analyze complete: ${repoModel.diagrams.length} diagrams, ${repoModel.analysis?.skeletons.length ?? 0} module skeletons, ${repoModel.analysis?.stats.languages.length ?? 0} languages.`
+  );
   repoModel = await narrate(repoModel, anthropicApiKey, model, maxLlmFiles);
   await render(repoModel, resolvedOutputDir);
   core.setOutput("site-dir", resolvedOutputDir);

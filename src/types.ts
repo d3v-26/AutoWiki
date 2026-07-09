@@ -98,6 +98,54 @@ export interface DocSummary {
   excerpt: string;
 }
 
+/** Per-language aggregate counts for the stats panel. */
+export interface LanguageStat {
+  /** Language label as reported by the scanner, e.g. "typescript". */
+  language: string;
+  /** Number of files detected as this language. */
+  files: number;
+  /** Total lines of code across those files. */
+  loc: number;
+}
+
+/** Repo-wide statistics panel derived from the scan (Phase 3). */
+export interface StatsPanel {
+  /** Total number of scanned files. */
+  totalFiles: number;
+  /** Total lines of code across all scanned files. */
+  totalLoc: number;
+  /** Per-language breakdown, sorted by LOC descending. */
+  languages: LanguageStat[];
+  /** Top-level dependency names declared across all manifests (deduped, sorted). */
+  dependencies: string[];
+}
+
+/** Templated (non-LLM) architecture prose for one module — the no-API-key fallback. */
+export interface ModuleSkeleton {
+  /** Module name this skeleton describes. */
+  module: string;
+  /** Markdown fact sheet: files, LOC, languages, imports in/out, manifest role. */
+  markdown: string;
+}
+
+/** Deterministic analysis outputs (Phase 3) consumed by the site generator. */
+export interface Analysis {
+  /** Repo-wide statistics panel. */
+  stats: StatsPanel;
+  /**
+   * HTML nested-list directory tree, present only when the repo has too many
+   * directories for a readable Mermaid diagram (> ~40 dirs).
+   */
+  dirTreeHtml?: string;
+  /**
+   * GitHub blob URL prefix ("https://github.com/{owner}/{repo}/blob/{sha}/")
+   * for linking TODO rows to source; absent outside GitHub Actions.
+   */
+  blobUrlBase?: string;
+  /** Per-module templated prose, in the same order as RepoModel.modules. */
+  skeletons: ModuleSkeleton[];
+}
+
 /** Top-level model produced by the scan phase and consumed by later phases. */
 export interface RepoModel {
   /** Root path that was scanned. */
@@ -116,4 +164,6 @@ export interface RepoModel {
   diagrams: Diagram[];
   /** Harvested README/docs summaries. */
   docs: DocSummary[];
+  /** Deterministic analysis outputs (populated by the analyze phase). */
+  analysis?: Analysis;
 }

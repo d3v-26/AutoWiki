@@ -29,14 +29,19 @@ async function run(): Promise<void> {
   await mkdir(resolvedOutputDir, { recursive: true });
 
   // Orchestration: scan -> analyze -> narrate -> render.
-  // TODO(phase-3..5): analyze/narrate/render are still stubs; real
-  // implementations land in later phases per IMPLEMENTATION_PLAN.md.
+  // TODO(phase-4..5): narrate/render are still stubs; real implementations
+  // land in later phases per IMPLEMENTATION_PLAN.md.
   let repoModel = await scan(resolve(path), { include, exclude });
   core.info(
     `Scan complete: ${repoModel.files.length} files, ${repoModel.modules.length} modules, ` +
       `${repoModel.todos.length} TODOs, ${repoModel.manifests.length} manifests, ${repoModel.docs.length} docs.`,
   );
   repoModel = await analyze(repoModel);
+  core.info(
+    `Analyze complete: ${repoModel.diagrams.length} diagrams, ` +
+      `${repoModel.analysis?.skeletons.length ?? 0} module skeletons, ` +
+      `${repoModel.analysis?.stats.languages.length ?? 0} languages.`,
+  );
   repoModel = await narrate(repoModel, anthropicApiKey, model, maxLlmFiles);
   await render(repoModel, resolvedOutputDir);
 
