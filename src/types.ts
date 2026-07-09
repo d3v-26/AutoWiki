@@ -146,6 +146,21 @@ export interface Analysis {
   skeletons: ModuleSkeleton[];
 }
 
+/** LLM-generated prose (Phase 4) — present only when an API key was provided. */
+export interface Narration {
+  /** Whether narration ran (API key present and calls attempted). */
+  enabled: boolean;
+  /** Model ID used for generation. */
+  model?: string;
+  /** Repo-level architecture overview markdown, if generated. */
+  overview?: string;
+  /**
+   * Per-module prose keyed by module name. Modules absent from this map
+   * fall back to their Analysis.skeletons entry at render time.
+   */
+  moduleNotes: Record<string, string>;
+}
+
 /** Top-level model produced by the scan phase and consumed by later phases. */
 export interface RepoModel {
   /** Root path that was scanned. */
@@ -166,4 +181,6 @@ export interface RepoModel {
   docs: DocSummary[];
   /** Deterministic analysis outputs (populated by the analyze phase). */
   analysis?: Analysis;
+  /** LLM narration outputs (populated by the narrate phase when key-gated on). */
+  narration?: Narration;
 }

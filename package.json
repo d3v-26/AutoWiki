@@ -8,13 +8,14 @@
     "build": "esbuild src/main.ts --bundle --platform=node --format=cjs --outfile=dist/index.js && npm run postbuild",
     "postbuild": "node -e \"require('fs').writeFileSync('dist/package.json', JSON.stringify({type:'commonjs'}, null, 2) + '\\n')\"",
     "test": "vitest run",
+    "smoke:llm": "esbuild scripts/smoke-llm.ts --bundle --platform=node --format=cjs --outfile=dist/smoke-llm.cjs && node dist/smoke-llm.cjs",
     "typecheck": "tsc --noEmit",
     "lint": "echo \"lint: no-op placeholder\""
   },
   "dependencies": {
     "@actions/core": "^1.10.1",
     "@actions/glob": "^0.5.0",
-    "@anthropic-ai/sdk": "^0.32.1",
+    "@anthropic-ai/sdk": "^0.110.0",
     "marked": "^15.0.4",
     "mermaid": "^11.4.1",
     "minisearch": "^7.1.1",
