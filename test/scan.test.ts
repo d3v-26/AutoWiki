@@ -49,6 +49,10 @@ describe("scan: ts-project fixture", () => {
     expect(srcModule?.importsFrom).toEqual([]);
     expect(srcModule?.importedBy).toEqual([]);
 
+    // file-level edges resolve both extensionless and ESM ".js" specifiers to .ts sources
+    expect(model.edges).toContainEqual({ from: "src/index.ts", to: "src/math.ts" });
+    expect(model.edges).toContainEqual({ from: "src/index.ts", to: "src/util.ts" });
+
     // docs harvest
     expect(model.docs).toHaveLength(1);
     expect(model.docs[0]).toMatchObject({ path: "README.md", title: "TS Fixture" });

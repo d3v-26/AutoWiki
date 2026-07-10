@@ -8,6 +8,7 @@ import mermaid from "mermaid";
 
 import { buildDepGraphDiagram } from "../src/analyze/depgraph.js";
 import { buildDirTree } from "../src/analyze/dirtree.js";
+import { buildModuleDiagram } from "../src/site/module-diagram.js";
 import type { FileInfo, ModuleInfo } from "../src/types.js";
 
 function makeModule(overrides: Partial<ModuleInfo> & { name: string }): ModuleInfo {
@@ -42,5 +43,16 @@ describe("generated Mermaid parses", () => {
     ];
     const { diagram } = buildDirTree(files);
     await expect(mermaid.parse(diagram!.source)).resolves.toBeTruthy();
+  });
+
+  it("module-local neighborhood diagram with hostile labels", async () => {
+    const diagram = buildModuleDiagram(
+      makeModule({
+        name: 'pkg(core) "q" <t>',
+        importsFrom: ["end", "src/deep-dir_v2.0"],
+        importedBy: ["a{b}[c]"],
+      }),
+    )!;
+    await expect(mermaid.parse(diagram.source)).resolves.toBeTruthy();
   });
 });

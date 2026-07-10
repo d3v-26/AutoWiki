@@ -28,9 +28,6 @@ async function run(): Promise<void> {
   const resolvedOutputDir = resolve(outputDir);
   await mkdir(resolvedOutputDir, { recursive: true });
 
-  // Orchestration: scan -> analyze -> narrate -> render.
-  // TODO(phase-4..5): narrate/render are still stubs; real implementations
-  // land in later phases per IMPLEMENTATION_PLAN.md.
   let repoModel = await scan(resolve(path), { include, exclude });
   core.info(
     `Scan complete: ${repoModel.files.length} files, ${repoModel.modules.length} modules, ` +

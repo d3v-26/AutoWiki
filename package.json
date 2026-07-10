@@ -5,11 +5,13 @@
   "type": "module",
   "private": true,
   "scripts": {
-    "build": "esbuild src/main.ts --bundle --platform=node --format=cjs --outfile=dist/index.js && npm run postbuild",
+    "build": "npm run build:action && npm run build:assets",
+    "build:action": "esbuild src/main.ts --bundle --platform=node --format=cjs --outfile=dist/index.js",
+    "build:assets": "esbuild src/site/client/mermaid-entry.ts --bundle --format=esm --minify --outfile=dist/assets/mermaid.min.js && esbuild src/site/client/search-entry.ts --bundle --format=esm --minify --outfile=dist/assets/search.js",
     "postbuild": "node -e \"require('fs').writeFileSync('dist/package.json', JSON.stringify({type:'commonjs'}, null, 2) + '\\n')\"",
     "test": "vitest run",
     "smoke:llm": "esbuild scripts/smoke-llm.ts --bundle --platform=node --format=cjs --outfile=dist/smoke-llm.cjs && node dist/smoke-llm.cjs",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && tsc -p tsconfig.client.json --noEmit",
     "lint": "echo \"lint: no-op placeholder\""
   },
   "dependencies": {
