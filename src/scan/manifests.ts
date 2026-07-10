@@ -17,7 +17,7 @@ async function readText(absPath: string): Promise<string | undefined> {
 
 function stripVersionSpecifier(spec: string): string {
   // requirements.txt style: name==1.0, name>=1.0, name~=1.0, name[extra]>=1.0
-  const m = /^([A-Za-z0-9_.\-]+)/.exec(spec.trim());
+  const m = /^([A-Za-z0-9_.-]+)/.exec(spec.trim());
   return m ? m[1] : spec.trim();
 }
 
@@ -108,7 +108,7 @@ function parsePyprojectToml(relPath: string, text: string): ManifestInfo | undef
       for (const rawLine of poetrySection.split(/\r?\n/)) {
         const line = rawLine.trim();
         if (!line || line.startsWith("#")) continue;
-        const kv = /^([A-Za-z0-9_.\-]+)\s*=/.exec(line);
+        const kv = /^([A-Za-z0-9_.-]+)\s*=/.exec(line);
         if (kv && kv[1].toLowerCase() !== "python") deps.push(kv[1]);
       }
     }
@@ -175,7 +175,7 @@ function parseCargoToml(relPath: string, text: string): ManifestInfo | undefined
       for (const rawLine of depsSection.split(/\r?\n/)) {
         const line = rawLine.trim();
         if (!line || line.startsWith("#")) continue;
-        const kv = /^([A-Za-z0-9_.\-]+)\s*=/.exec(line);
+        const kv = /^([A-Za-z0-9_.-]+)\s*=/.exec(line);
         if (kv) deps.push(kv[1]);
       }
     }

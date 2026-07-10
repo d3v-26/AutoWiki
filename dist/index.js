@@ -321121,7 +321121,7 @@ async function readText(absPath) {
   }
 }
 function stripVersionSpecifier(spec) {
-  const m = /^([A-Za-z0-9_.\-]+)/.exec(spec.trim());
+  const m = /^([A-Za-z0-9_.-]+)/.exec(spec.trim());
   return m ? m[1] : spec.trim();
 }
 function parsePackageJson(relPath, text) {
@@ -321193,7 +321193,7 @@ function parsePyprojectToml(relPath, text) {
       for (const rawLine of poetrySection.split(/\r?\n/)) {
         const line = rawLine.trim();
         if (!line || line.startsWith("#")) continue;
-        const kv = /^([A-Za-z0-9_.\-]+)\s*=/.exec(line);
+        const kv = /^([A-Za-z0-9_.-]+)\s*=/.exec(line);
         if (kv && kv[1].toLowerCase() !== "python") deps.push(kv[1]);
       }
     }
@@ -321253,7 +321253,7 @@ function parseCargoToml(relPath, text) {
       for (const rawLine of depsSection.split(/\r?\n/)) {
         const line = rawLine.trim();
         if (!line || line.startsWith("#")) continue;
-        const kv = /^([A-Za-z0-9_.\-]+)\s*=/.exec(line);
+        const kv = /^([A-Za-z0-9_.-]+)\s*=/.exec(line);
         if (kv) deps.push(kv[1]);
       }
     }
