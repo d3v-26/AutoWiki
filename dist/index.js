@@ -41307,7 +41307,7 @@ var require_internal_glob_options_helper = __commonJS({
     }();
     Object.defineProperty(exports2, "__esModule", { value: true });
     exports2.getOptions = getOptions;
-    var core6 = __importStar(require_core2());
+    var core7 = __importStar(require_core2());
     function getOptions(copy) {
       const result = {
         followSymbolicLinks: true,
@@ -41319,23 +41319,23 @@ var require_internal_glob_options_helper = __commonJS({
       if (copy) {
         if (typeof copy.followSymbolicLinks === "boolean") {
           result.followSymbolicLinks = copy.followSymbolicLinks;
-          core6.debug(`followSymbolicLinks '${result.followSymbolicLinks}'`);
+          core7.debug(`followSymbolicLinks '${result.followSymbolicLinks}'`);
         }
         if (typeof copy.implicitDescendants === "boolean") {
           result.implicitDescendants = copy.implicitDescendants;
-          core6.debug(`implicitDescendants '${result.implicitDescendants}'`);
+          core7.debug(`implicitDescendants '${result.implicitDescendants}'`);
         }
         if (typeof copy.matchDirectories === "boolean") {
           result.matchDirectories = copy.matchDirectories;
-          core6.debug(`matchDirectories '${result.matchDirectories}'`);
+          core7.debug(`matchDirectories '${result.matchDirectories}'`);
         }
         if (typeof copy.omitBrokenSymbolicLinks === "boolean") {
           result.omitBrokenSymbolicLinks = copy.omitBrokenSymbolicLinks;
-          core6.debug(`omitBrokenSymbolicLinks '${result.omitBrokenSymbolicLinks}'`);
+          core7.debug(`omitBrokenSymbolicLinks '${result.omitBrokenSymbolicLinks}'`);
         }
         if (typeof copy.excludeHiddenFiles === "boolean") {
           result.excludeHiddenFiles = copy.excludeHiddenFiles;
-          core6.debug(`excludeHiddenFiles '${result.excludeHiddenFiles}'`);
+          core7.debug(`excludeHiddenFiles '${result.excludeHiddenFiles}'`);
         }
       }
       return result;
@@ -42968,7 +42968,7 @@ var require_internal_globber = __commonJS({
     };
     Object.defineProperty(exports2, "__esModule", { value: true });
     exports2.DefaultGlobber = void 0;
-    var core6 = __importStar(require_core2());
+    var core7 = __importStar(require_core2());
     var fs8 = __importStar(require("fs"));
     var globOptionsHelper = __importStar(require_internal_glob_options_helper());
     var path8 = __importStar(require("path"));
@@ -43021,7 +43021,7 @@ var require_internal_globber = __commonJS({
           }
           const stack = [];
           for (const searchPath of patternHelper.getSearchPaths(patterns)) {
-            core6.debug(`Search path '${searchPath}'`);
+            core7.debug(`Search path '${searchPath}'`);
             try {
               yield __await(fs8.promises.lstat(searchPath));
             } catch (err) {
@@ -43096,7 +43096,7 @@ var require_internal_globber = __commonJS({
             } catch (err) {
               if (err.code === "ENOENT") {
                 if (options2.omitBrokenSymbolicLinks) {
-                  core6.debug(`Broken symlink '${item.path}'`);
+                  core7.debug(`Broken symlink '${item.path}'`);
                   return void 0;
                 }
                 throw new Error(`No information found for the path '${item.path}'. This may indicate a broken symbolic link.`);
@@ -43112,7 +43112,7 @@ var require_internal_globber = __commonJS({
               traversalChain.pop();
             }
             if (traversalChain.some((x) => x === realPath)) {
-              core6.debug(`Symlink cycle detected for path '${item.path}' and realpath '${realPath}'`);
+              core7.debug(`Symlink cycle detected for path '${item.path}' and realpath '${realPath}'`);
               return void 0;
             }
             traversalChain.push(realPath);
@@ -43215,7 +43215,7 @@ var require_internal_hash_files = __commonJS({
     Object.defineProperty(exports2, "__esModule", { value: true });
     exports2.hashFiles = hashFiles;
     var crypto2 = __importStar(require("crypto"));
-    var core6 = __importStar(require_core2());
+    var core7 = __importStar(require_core2());
     var fs8 = __importStar(require("fs"));
     var stream = __importStar(require("stream"));
     var util = __importStar(require("util"));
@@ -43224,7 +43224,7 @@ var require_internal_hash_files = __commonJS({
       return __awaiter(this, arguments, void 0, function* (globber, currentWorkspace, verbose = false) {
         var _a2, e_1, _b, _c;
         var _d;
-        const writeDelegate = verbose ? core6.info : core6.debug;
+        const writeDelegate = verbose ? core7.info : core7.debug;
         let hasMatch = false;
         const githubWorkspace = currentWorkspace ? currentWorkspace : (_d = process.env["GITHUB_WORKSPACE"]) !== null && _d !== void 0 ? _d : process.cwd();
         const result = crypto2.createHash("sha256");
@@ -320894,7 +320894,7 @@ var init_sdk = __esm({
 });
 
 // src/main.ts
-var core5 = __toESM(require_core(), 1);
+var core6 = __toESM(require_core(), 1);
 var import_promises4 = require("node:fs/promises");
 var import_node_path6 = require("node:path");
 
@@ -326462,41 +326462,74 @@ async function render(model, outputDir) {
   core4.info(`Site rendered: ${pages.length} pages, ${searchDocs.length} search documents.`);
 }
 
+// src/summary.ts
+var core5 = __toESM(require_core(), 1);
+async function writeJobSummary(model, siteDir, env = process.env) {
+  if (!env.GITHUB_STEP_SUMMARY) return;
+  const stats = model.analysis?.stats;
+  const narration = model.narration;
+  const summary2 = core5.summary.addHeading("AutoWiki Pages", 2).addTable([
+    [
+      { data: "Files", header: true },
+      { data: "LOC", header: true },
+      { data: "Modules", header: true },
+      { data: "Languages", header: true },
+      { data: "TODOs", header: true }
+    ],
+    [
+      String(stats?.totalFiles ?? model.files.length),
+      (stats?.totalLoc ?? 0).toLocaleString("en-US"),
+      String(model.modules.length),
+      String(stats?.languages.length ?? 0),
+      String(model.todos.length)
+    ]
+  ]).addRaw(
+    narration?.enabled ? `AI architecture notes: **on** (${narration.model ?? "unknown model"}, ${Object.keys(narration.moduleNotes).length} module notes${narration.overview ? " + overview" : ""}).` : "AI architecture notes: **off** (no `anthropic-api-key`) \u2014 templated prose used.",
+    true
+  ).addRaw(`Site generated in \`${siteDir}\` \u2014 ready for \`actions/upload-pages-artifact\`.`, true);
+  if (stats && stats.languages.length > 0) {
+    const top = stats.languages.slice(0, 5).map((l) => `${l.language} (${l.loc.toLocaleString("en-US")} LOC)`).join(", ");
+    summary2.addRaw(`Top languages: ${top}.`, true);
+  }
+  await summary2.write();
+}
+
 // src/main.ts
 async function run() {
-  const path8 = core5.getInput("path") || ".";
-  const outputDir = core5.getInput("output-dir") || "autowiki-site";
-  const anthropicApiKey = core5.getInput("anthropic-api-key") || void 0;
-  const model = core5.getInput("model") || "claude-opus-4-8";
-  const include = core5.getInput("include") || void 0;
-  const exclude = core5.getInput("exclude") || void 0;
-  const maxLlmFilesRaw = core5.getInput("max-llm-files") || "40";
+  const path8 = core6.getInput("path") || ".";
+  const outputDir = core6.getInput("output-dir") || "autowiki-site";
+  const anthropicApiKey = core6.getInput("anthropic-api-key") || void 0;
+  const model = core6.getInput("model") || "claude-opus-4-8";
+  const include = core6.getInput("include") || void 0;
+  const exclude = core6.getInput("exclude") || void 0;
+  const maxLlmFilesRaw = core6.getInput("max-llm-files") || "40";
   const maxLlmFiles = Number.parseInt(maxLlmFilesRaw, 10);
   if (anthropicApiKey) {
-    core5.setSecret(anthropicApiKey);
+    core6.setSecret(anthropicApiKey);
   }
-  core5.info(
+  core6.info(
     `AutoWiki Pages starting: scanning "${path8}" -> "${outputDir}" (model=${model}, max-llm-files=${maxLlmFiles})`
   );
   const resolvedOutputDir = (0, import_node_path6.resolve)(outputDir);
   await (0, import_promises4.mkdir)(resolvedOutputDir, { recursive: true });
   let repoModel = await scan((0, import_node_path6.resolve)(path8), { include, exclude });
-  core5.info(
+  core6.info(
     `Scan complete: ${repoModel.files.length} files, ${repoModel.modules.length} modules, ${repoModel.todos.length} TODOs, ${repoModel.manifests.length} manifests, ${repoModel.docs.length} docs.`
   );
   repoModel = await analyze(repoModel);
-  core5.info(
+  core6.info(
     `Analyze complete: ${repoModel.diagrams.length} diagrams, ${repoModel.analysis?.skeletons.length ?? 0} module skeletons, ${repoModel.analysis?.stats.languages.length ?? 0} languages.`
   );
   repoModel = await narrate(repoModel, anthropicApiKey, model, maxLlmFiles);
   await render(repoModel, resolvedOutputDir);
-  core5.setOutput("site-dir", resolvedOutputDir);
-  core5.setOutput("pages-artifact-ready", "true");
-  core5.info("AutoWiki Pages finished.");
+  await writeJobSummary(repoModel, resolvedOutputDir);
+  core6.setOutput("site-dir", resolvedOutputDir);
+  core6.setOutput("pages-artifact-ready", "true");
+  core6.info("AutoWiki Pages finished.");
 }
 run().catch((error) => {
   const message = error instanceof Error ? error.message : String(error);
-  core5.setFailed(message);
+  core6.setFailed(message);
 });
 /*! Bundled license information:
 

@@ -6,6 +6,7 @@ import { scan } from "./scan/index.js";
 import { analyze } from "./analyze/index.js";
 import { narrate } from "./narrate/index.js";
 import { render } from "./site/index.js";
+import { writeJobSummary } from "./summary.js";
 
 async function run(): Promise<void> {
   const path = core.getInput("path") || ".";
@@ -41,6 +42,7 @@ async function run(): Promise<void> {
   );
   repoModel = await narrate(repoModel, anthropicApiKey, model, maxLlmFiles);
   await render(repoModel, resolvedOutputDir);
+  await writeJobSummary(repoModel, resolvedOutputDir);
 
   core.setOutput("site-dir", resolvedOutputDir);
   core.setOutput("pages-artifact-ready", "true");
